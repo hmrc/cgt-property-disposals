@@ -25,7 +25,7 @@ import uk.gov.hmrc.cgtpropertydisposals.models.generators.DraftReturnGen.singleM
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.sample
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.IdGen.cgtReferenceGen
 import uk.gov.hmrc.cgtpropertydisposals.models.ids.CgtReference
-import uk.gov.hmrc.cgtpropertydisposals.models.returns.DraftReturn
+import uk.gov.hmrc.cgtpropertydisposals.models.returns.{DraftReturn, DraftSingleMixedUseDisposalReturn}
 import uk.gov.hmrc.mongo.test.CleanMongoCollectionSupport
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -66,6 +66,15 @@ class DraftReturnsRepositorySpec extends AnyWordSpec with Matchers with CleanMon
           Set(draftReturn, draftReturn2)
         )
       }
+
+      "retrieve an existing record without pending reference" in {
+        val draftReturn = sample[DraftSingleMixedUseDisposalReturn].copy(pendingUploadRef = None)
+        await(repository.save(draftReturn, cgtReference).value)  shouldBe Right(())
+        await(repository.fetch(cgtReference).value).map(_.toSet) shouldBe Right(
+          Set(draftReturn)
+        )
+      }
+
     }
 
     "deleting" should {
