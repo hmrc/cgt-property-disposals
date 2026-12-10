@@ -16,11 +16,14 @@
 
 package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
-import io.github.martinhh.derived.scalacheck.given
 import org.scalacheck.Gen
 import uk.gov.hmrc.cgtpropertydisposals.models.Email
 
 object EmailGen extends GenUtils {
-  given emailGen: Gen[Email] = gen[Email]
 
+  given emailGen: Gen[Email] =
+    for {
+      local  <- Gen.choose(1, 20).flatMap(n => Gen.listOfN(n, Gen.alphaLowerChar).map(_.mkString))
+      domain <- Gen.choose(1, 20).flatMap(n => Gen.listOfN(n, Gen.alphaLowerChar).map(_.mkString))
+    } yield Email(s"$local@$domain.com")
 }
