@@ -18,6 +18,7 @@ package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
 import org.scalacheck.{Arbitrary, Gen}
 import uk.gov.hmrc.cgtpropertydisposals.models.*
+import uk.gov.hmrc.cgtpropertydisposals.models.address.Country
 
 import java.time.LocalDate
 import scala.language.implicitConversions
@@ -37,4 +38,8 @@ object Generators {
 //  implicit def arb[A](implicit g: Gen[A]): Arbitrary[A] = Arbitrary(g)
 
   val dateGen: Gen[LocalDate] = Arbitrary.arbitrary[LocalDate]
+
+  given countryGen: Gen[Country] = Gen.oneOf("HK", "IN", "US", "FR", "DE").map(code => Country(code))
+
+  given Arbitrary[Country] = Arbitrary(countryGen)
 }

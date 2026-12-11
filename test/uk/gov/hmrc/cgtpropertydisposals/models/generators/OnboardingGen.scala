@@ -25,9 +25,15 @@ import uk.gov.hmrc.cgtpropertydisposals.models.onboarding.subscription.{Subscrib
 import uk.gov.hmrc.cgtpropertydisposals.models.onboarding.subscription.SubscriptionResponse.SubscriptionSuccessful
 
 object OnboardingGen extends GenUtils {
-  given registrationDetailsGen: Gen[RegistrationDetails] = gen[RegistrationDetails]
+  given registrationDetailsGen: Gen[RegistrationDetails] = for {
+    reg <- gen[RegistrationDetails]
+    a   <- AddressGen.addressGen
+  } yield reg.copy(address = a)
 
-  given subscriptionDetailsGen: Gen[SubscriptionDetails] = gen[SubscriptionDetails]
+  given subscriptionDetailsGen: Gen[SubscriptionDetails] = for {
+    sub <- gen[SubscriptionDetails]
+    a   <- AddressGen.addressGen
+  } yield sub.copy(address = a)
 
   given subscriptionSuccessfulGen: Gen[SubscriptionSuccessful] = gen[SubscriptionSuccessful]
 

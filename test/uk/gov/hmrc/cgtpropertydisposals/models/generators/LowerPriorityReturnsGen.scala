@@ -16,8 +16,8 @@
 
 package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
-import io.github.martinhh.derived.scalacheck.anyGivenArbitrary
-import org.scalacheck.Gen
+import io.github.martinhh.derived.scalacheck.{anyGivenArbitrary, deriveArbitraryShallow}
+import org.scalacheck.{Arbitrary, Gen}
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.CalculatedTaxDue.NonGainCalculatedTaxDue
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.CompleteReturn.{CompleteMultipleDisposalsReturn, CompleteMultipleIndirectDisposalReturn, CompleteSingleIndirectDisposalReturn, CompleteSingleMixedUseDisposalReturn}
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.MixedUsePropertyDetailsAnswers.CompleteMixedUsePropertyDetailsAnswers
@@ -25,19 +25,24 @@ import uk.gov.hmrc.cgtpropertydisposals.models.returns.MixedUsePropertyDetailsAn
 object LowerPriorityReturnsGen extends GenUtils {
   given nonGainCalculatedTaxDueGen: Gen[NonGainCalculatedTaxDue] = gen[NonGainCalculatedTaxDue]
 
+  given Arbitrary[CompleteMultipleDisposalsReturn]                              = deriveArbitraryShallow
   given completeMultipleDisposalReturnGen: Gen[CompleteMultipleDisposalsReturn] =
-    gen[CompleteMultipleDisposalsReturn]
+    summon[Arbitrary[CompleteMultipleDisposalsReturn]].arbitrary
 
+  given Arbitrary[CompleteSingleIndirectDisposalReturn]                                    = deriveArbitraryShallow
   given completeSingleIndirectDisposalReturnGen: Gen[CompleteSingleIndirectDisposalReturn] =
-    gen[CompleteSingleIndirectDisposalReturn]
+    summon[Arbitrary[CompleteSingleIndirectDisposalReturn]].arbitrary
 
+  given Arbitrary[CompleteMultipleIndirectDisposalReturn]                                      = deriveArbitraryShallow
   given completeMultipleIndirectDisposalReturnGen: Gen[CompleteMultipleIndirectDisposalReturn] =
-    gen[CompleteMultipleIndirectDisposalReturn]
+    summon[Arbitrary[CompleteMultipleIndirectDisposalReturn]].arbitrary
 
+  given Arbitrary[CompleteSingleMixedUseDisposalReturn]                                    = deriveArbitraryShallow
   given completeSingleMixedUseDisposalReturnGen: Gen[CompleteSingleMixedUseDisposalReturn] =
-    gen[CompleteSingleMixedUseDisposalReturn]
+    summon[Arbitrary[CompleteSingleMixedUseDisposalReturn]].arbitrary
 
+  given Arbitrary[CompleteMixedUsePropertyDetailsAnswers]                               = deriveArbitraryShallow
   given completeMixedUsePropertyDetailsGen: Gen[CompleteMixedUsePropertyDetailsAnswers] =
-    gen[CompleteMixedUsePropertyDetailsAnswers]
+    summon[Arbitrary[CompleteMixedUsePropertyDetailsAnswers]].arbitrary
 
 }

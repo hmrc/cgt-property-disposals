@@ -16,13 +16,27 @@
 
 package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
-import io.github.martinhh.derived.scalacheck.given
-import org.scalacheck.Gen
+import org.scalacheck.{Arbitrary, Gen}
+import io.github.martinhh.derived.scalacheck.{deriveArbitraryShallow, given}
+import org.scalacheck.Gen.{const, option}
+import uk.gov.hmrc.cgtpropertydisposals.models.address.Country
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.CompleteReturnsGen.{completeSingleDisposalTriageAnswersGen, incompleteSingleDisposalTriageAnswersGen}
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.DraftReturnGen.gen
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.given
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.*
+import uk.gov.hmrc.cgtpropertydisposals.models.returns.SingleDisposalTriageAnswers.{CompleteSingleDisposalTriageAnswers, IncompleteSingleDisposalTriageAnswers}
 
 object DraftReturnGen extends LowerPriorityDraftReturnGen {
-  given singleDisposalDraftReturnGen: Gen[DraftSingleDisposalReturn] = gen[DraftSingleDisposalReturn]
+
+  given singleDisposalDraftReturnGen: Gen[DraftSingleDisposalReturn] =
+    for {
+      draftSingleDisposalReturn <- gen[DraftSingleDisposalReturn]
+      address                   <- option(AddressGen.ukAddressGen)
+      country                   <- countryGen
+    } yield draftSingleDisposalReturn.copy(
+      triageAnswers = draftSingleDisposalReturn.triageAnswers.map(fixSingleDisposalTriageAnswers(_, country)),
+      propertyAddress = address
+    )
 
   given draftReturnGen: Gen[DraftReturn] = Gen.oneOf(
     singleDisposalDraftReturnGen,
@@ -31,6 +45,17 @@ object DraftReturnGen extends LowerPriorityDraftReturnGen {
     multipleDisposalDraftReturnGen,
     multipleIndirectDisposalDraftReturnGen
   )
+
+  protected def fixSingleDisposalTriageAnswers(
+    triageAnswers: SingleDisposalTriageAnswers,
+    country: Country
+  ): SingleDisposalTriageAnswers =
+    triageAnswers match {
+      case incompleteSingleDisposalTriageAnswers: IncompleteSingleDisposalTriageAnswers =>
+        incompleteSingleDisposalTriageAnswers.copy(countryOfResidence = Some(country))
+      case completeSingleDisposalTriageAnswers: CompleteSingleDisposalTriageAnswers     =>
+        completeSingleDisposalTriageAnswers.copy(countryOfResidence = country)
+    }
 }
 
 trait LowerPriorityDraftReturnGen extends GenUtils {
@@ -45,4 +70,7 @@ trait LowerPriorityDraftReturnGen extends GenUtils {
 
   given singleMixedUseDraftReturnGen: Gen[DraftSingleMixedUseDisposalReturn] =
     gen[DraftSingleMixedUseDisposalReturn]
+
+    // Medthod to fix the address for 2 different case classes here
+
 }

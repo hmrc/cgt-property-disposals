@@ -17,7 +17,8 @@
 package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
 import org.scalacheck.{Arbitrary, Gen}
-import io.github.martinhh.derived.scalacheck.given
+import io.github.martinhh.derived.scalacheck.{deriveArbitraryShallow, given}
+import org.scalacheck
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.{SubmitReturnRequest, SubmitReturnResponse, SubmitReturnWrapper}
 
 object SubmitReturnGen extends GenUtils {

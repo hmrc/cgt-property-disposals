@@ -23,6 +23,7 @@ import play.api.Configuration
 import play.api.test.Helpers.*
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.DraftReturnGen.singleMixedUseDraftReturnGen
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.sample
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.IdGen.cgtReferenceGen
 import uk.gov.hmrc.cgtpropertydisposals.models.ids.CgtReference
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.DraftReturn
@@ -51,6 +52,7 @@ class DraftReturnsRepositorySpec extends AnyWordSpec with Matchers with CleanMon
     "inserting" should {
       "create a new draft return successfully" in {
         val draftReturn = sample[DraftReturn]
+        println(draftReturn)
         await(repository.save(draftReturn, cgtReference).value) shouldBe Right(())
       }
     }

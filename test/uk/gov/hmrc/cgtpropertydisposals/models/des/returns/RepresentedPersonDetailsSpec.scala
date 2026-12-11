@@ -21,7 +21,8 @@ import org.scalatest.wordspec.AnyWordSpec
 import uk.gov.hmrc.cgtpropertydisposals.models.address.Address.{NonUkAddress, UkAddress}
 import uk.gov.hmrc.cgtpropertydisposals.models.address.{Country, Postcode}
 import uk.gov.hmrc.cgtpropertydisposals.models.des.AddressDetails
-import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.{countryGen, postcodeGen}
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.postcodeGen
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.countryGen
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.*
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.IdGen.{cgtReferenceGen, ninoGen, sautrGen}
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.ReturnsGen.{completeRepresenteeAnswersGen, representeeContactDetailsGen}

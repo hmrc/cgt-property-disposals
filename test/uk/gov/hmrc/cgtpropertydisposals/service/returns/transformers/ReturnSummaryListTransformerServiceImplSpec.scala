@@ -31,6 +31,7 @@ import uk.gov.hmrc.cgtpropertydisposals.models.finance.ChargeType.{DeltaCharge, 
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.DesReturnsGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.*
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.ReturnsGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.SubmitReturnGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.TaxYearGen.given
@@ -95,7 +96,6 @@ class ReturnSummaryListTransformerServiceImplSpec extends AnyWordSpec with Match
             List.empty,
             List.empty
           )
-
           result.isLeft shouldBe true
         }
 
@@ -137,13 +137,12 @@ class ReturnSummaryListTransformerServiceImplSpec extends AnyWordSpec with Match
           val result = transformer.toReturnSummaryList(
             List(
               validDesReturnSummary.copy(
-                propertyAddress = Address.toAddressDetails(sample[NonUkAddress])
+                propertyAddress = Address.toAddressDetails(sample[NonUkAddress].copy(country = Country("Invalid")))
               )
             ),
             List(validDesFinancialTransaction),
             List.empty
           )
-
           result.isLeft shouldBe true
         }
 
@@ -163,7 +162,7 @@ class ReturnSummaryListTransformerServiceImplSpec extends AnyWordSpec with Match
             List(validDesFinancialTransaction),
             List.empty
           )
-
+          println(result)
           result.isLeft shouldBe true
         }
 

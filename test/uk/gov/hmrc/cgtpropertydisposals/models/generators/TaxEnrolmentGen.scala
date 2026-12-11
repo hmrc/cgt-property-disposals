@@ -22,6 +22,24 @@ import uk.gov.hmrc.cgtpropertydisposals.models.enrolments.TaxEnrolmentRequest
 import uk.gov.hmrc.cgtpropertydisposals.repositories.model.UpdateVerifiersRequest
 
 object TaxEnrolmentGen extends GenUtils {
-  given taxEnrolmentRequestGen: Gen[TaxEnrolmentRequest] = gen[TaxEnrolmentRequest]
-  given verifiersRequestGen: Gen[UpdateVerifiersRequest] = gen[UpdateVerifiersRequest]
+  given taxEnrolmentRequestGen: Gen[TaxEnrolmentRequest] = // gen[TaxEnrolmentRequest]
+    for {
+      taxEnrolmentReq <- gen[TaxEnrolmentRequest]
+      a               <- AddressGen.ukAddressGen
+    } yield taxEnrolmentReq.copy(address = a)
+  given verifiersRequestGen: Gen[UpdateVerifiersRequest] = // gen[UpdateVerifiersRequest]
+    for {
+      updateVerifierReq <- gen[UpdateVerifiersRequest]
+      prevUkAddress     <- AddressGen.ukAddressGen
+      oldUkAddress      <- AddressGen.ukAddressGen
+    } yield updateVerifierReq.copy(
+      subscribedUpdateDetails = updateVerifierReq.subscribedUpdateDetails.copy(
+        previousDetails = updateVerifierReq.subscribedUpdateDetails.previousDetails.copy(
+          address = oldUkAddress
+        ),
+        newDetails = updateVerifierReq.subscribedUpdateDetails.previousDetails.copy(
+          address = prevUkAddress
+        )
+      )
+    )
 }
