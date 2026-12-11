@@ -17,27 +17,66 @@
 package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
 import io.github.martinhh.derived.scalacheck.anyGivenArbitrary
-import org.scalacheck.Gen
+import org.scalacheck.Gen.option
+import org.scalacheck.{Arbitrary, Gen}
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.CalculatedTaxDue.NonGainCalculatedTaxDue
-import uk.gov.hmrc.cgtpropertydisposals.models.returns.CompleteReturn.{CompleteMultipleDisposalsReturn, CompleteMultipleIndirectDisposalReturn, CompleteSingleIndirectDisposalReturn, CompleteSingleMixedUseDisposalReturn}
+import uk.gov.hmrc.cgtpropertydisposals.models.returns.CompleteReturn.{CompleteMultipleDisposalsReturn, CompleteMultipleIndirectDisposalReturn, CompleteSingleIndirectDisposalReturn, CompleteSingleMixedUseDisposalReturn, completeMultipleDisposalsReturnFormat}
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.MixedUsePropertyDetailsAnswers.CompleteMixedUsePropertyDetailsAnswers
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.given
+import uk.gov.hmrc.cgtpropertydisposals.models.address.Address
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.ReturnsGen.completeRepresenteeAnswersGen
+import uk.gov.hmrc.cgtpropertydisposals.models.returns.RepresenteeAnswers.{CompleteRepresenteeAnswers, IncompleteRepresenteeAnswers}
 
 object LowerPriorityReturnsGen extends GenUtils {
   given nonGainCalculatedTaxDueGen: Gen[NonGainCalculatedTaxDue] = gen[NonGainCalculatedTaxDue]
 
-  given completeMultipleDisposalReturnGen: Gen[CompleteMultipleDisposalsReturn] =
-    gen[CompleteMultipleDisposalsReturn]
+  given completeMultipleDisposalsReturnGen: Gen[CompleteMultipleDisposalsReturn] =
+    for {
+      complete       <- gen[CompleteMultipleDisposalsReturn]
+      country        <- countryGen
+      exampleAddress <- AddressGen.ukAddressGen
+      representeeAns <- option(completeRepresenteeAnswersGen)
+    } yield complete.copy(
+      triageAnswers = complete.triageAnswers.copy(countryOfResidence = country),
+      examplePropertyDetailsAnswers = complete.examplePropertyDetailsAnswers.copy(address = exampleAddress),
+      representeeAnswers = representeeAns
+    )
 
   given completeSingleIndirectDisposalReturnGen: Gen[CompleteSingleIndirectDisposalReturn] =
-    gen[CompleteSingleIndirectDisposalReturn]
+    for {
+      complete       <- gen[CompleteSingleIndirectDisposalReturn]
+      country        <- countryGen
+      companyAddress <- AddressGen.addressGen
+      representeeAns <- option(completeRepresenteeAnswersGen)
+    } yield complete.copy(
+      triageAnswers = complete.triageAnswers.copy(countryOfResidence = country),
+      companyAddress = companyAddress,
+      representeeAnswers = representeeAns
+    )
 
   given completeMultipleIndirectDisposalReturnGen: Gen[CompleteMultipleIndirectDisposalReturn] =
-    gen[CompleteMultipleIndirectDisposalReturn]
+    for {
+      complete       <- gen[CompleteMultipleIndirectDisposalReturn]
+      country        <- countryGen
+      exampleAddress <- AddressGen.addressGen
+      representeeAns <- option(completeRepresenteeAnswersGen)
+    } yield complete.copy(
+      triageAnswers = complete.triageAnswers.copy(countryOfResidence = country),
+      exampleCompanyDetailsAnswers = complete.exampleCompanyDetailsAnswers.copy(address = exampleAddress),
+      representeeAnswers = representeeAns
+    )
 
-  given completeSingleMixedUseDisposalReturnGen: Gen[CompleteSingleMixedUseDisposalReturn] =
-    gen[CompleteSingleMixedUseDisposalReturn]
-
-  given completeMixedUsePropertyDetailsGen: Gen[CompleteMixedUsePropertyDetailsAnswers] =
-    gen[CompleteMixedUsePropertyDetailsAnswers]
+  given completeSingleMixedUseDisposalReturnGen: Gen[CompleteSingleMixedUseDisposalReturn] = for {
+    complete       <- gen[CompleteSingleMixedUseDisposalReturn]
+    country        <- countryGen
+    representeeAns <- option(completeRepresenteeAnswersGen)
+  } yield complete.copy(
+    triageAnswers = complete.triageAnswers.copy(countryOfResidence = country),
+    representeeAnswers = representeeAns
+  )
+  given completeMixedUsePropertyDetailsGen: Gen[CompleteMixedUsePropertyDetailsAnswers]    = for {
+    complete <- gen[CompleteMixedUsePropertyDetailsAnswers]
+    address  <- AddressGen.ukAddressGen
+  } yield complete.copy(address = address)
 
 }

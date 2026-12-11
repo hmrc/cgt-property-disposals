@@ -26,6 +26,7 @@ import uk.gov.hmrc.cgtpropertydisposals.models.generators.IdGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.OnboardingGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.SubmitReturnGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.ids.CgtReference
+import uk.gov.hmrc.cgtpropertydisposals.models.onboarding.subscription.SubscribedDetails
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.{SubmitReturnRequest, SubmitReturnWrapper}
 import uk.gov.hmrc.cgtpropertydisposals.repositories.CurrentInstant
 import uk.gov.hmrc.mongo.test.CleanMongoCollectionSupport
@@ -54,7 +55,8 @@ class AmendReturnsRepositorySpec extends AnyWordSpec with Matchers with CleanMon
     "inserting" should {
       "create a new draft return successfully" in {
         val submitReturnRequest = sample[SubmitReturnRequest]
-        await(repository.save(submitReturnRequest).value) shouldBe Right(())
+        val result              = await(repository.save(submitReturnRequest).value)
+        result shouldBe Right(())
       }
     }
 

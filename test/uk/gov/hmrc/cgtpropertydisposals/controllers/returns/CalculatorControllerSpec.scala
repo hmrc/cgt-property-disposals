@@ -26,10 +26,14 @@ import play.api.test.Helpers.*
 import uk.gov.hmrc.cgtpropertydisposals.Fake
 import uk.gov.hmrc.cgtpropertydisposals.controllers.ControllerSpec
 import uk.gov.hmrc.cgtpropertydisposals.controllers.actions.AuthenticatedRequest
+import uk.gov.hmrc.cgtpropertydisposals.models.address.Country
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.FurtherReturnCalculationGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.*
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.ReturnsGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.*
+import uk.gov.hmrc.cgtpropertydisposals.models.returns.SingleDisposalTriageAnswers.CompleteSingleDisposalTriageAnswers
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.CompleteReturnsGen.completeSingleDisposalTriageAnswersGen
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.given
 import uk.gov.hmrc.cgtpropertydisposals.service.returns.CgtCalculationService
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -100,12 +104,17 @@ class CalculatorControllerSpec extends ControllerSpec {
 
       "return an ok response" when {
         "the request body can be parsed and a calculation has been performed" in {
-          val request          = sample[CalculateCgtTaxDueRequest]
+          val request          = sample[CalculateCgtTaxDueRequest].copy(
+            triageAnswers = sample[CompleteSingleDisposalTriageAnswers].copy(
+              countryOfResidence = sample[Country]
+            )
+          )
           val calculatedTaxDue = sample[CalculatedTaxDue]
 
           mockCalculateTaxDue()(calculatedTaxDue)
 
           val result = performAction(Json.toJson(request))
+
           status(result)        shouldBe OK
           contentAsJson(result) shouldBe Json.toJson(calculatedTaxDue)
         }
@@ -148,7 +157,11 @@ class CalculatorControllerSpec extends ControllerSpec {
 
       "return an ok response" when {
         "the request body can be parsed and a calculation has been performed" in {
-          val request     = sample[YearToDateLiabilityCalculationRequest]
+          val request     = sample[YearToDateLiabilityCalculationRequest].copy(
+            triageAnswers = sample[CompleteSingleDisposalTriageAnswers].copy(
+              countryOfResidence = sample[Country]
+            )
+          )
           val calculation = sample[YearToDateLiabilityCalculation]
 
           mockCalculateYearToDateLiability(request)(calculation)

@@ -27,9 +27,10 @@ import uk.gov.hmrc.cgtpropertydisposals.models.address.{Address, Country, Postco
 import uk.gov.hmrc.cgtpropertydisposals.models.des.returns.*
 import uk.gov.hmrc.cgtpropertydisposals.models.des.returns.DisposalDetails.{MultipleDisposalDetails, SingleDisposalDetails, SingleMixedUseDisposalDetails}
 import uk.gov.hmrc.cgtpropertydisposals.models.finance.AmountInPence
-import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.{countryGen, nonUkAddressGen, ukAddressGen}
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.{nonUkAddressGen, ukAddressGen}
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.DesReturnsGen.{amendReturnTypeGen, createReturnTypeGen, desMultipleDisposalsDetailsGen, desReliefDetailsGen, desReturnDetailsGen, desSingleDisposalDetailsGen, desSingleMixedUseDisposalsDetailsGen, incomeAllowanceDetailsGen, representedPersonDetailsGen, returnDetailsGen}
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.*
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.countryGen
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.ReturnsGen.gainCalculatedTaxDueGen
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.TaxYearGen.taxYearGen
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.*
@@ -2047,7 +2048,7 @@ class ReturnTransformerServiceImplSpec extends AnyWordSpec with Matchers {
             )
           )
 
-          val expectedPostcode = nonUkAddress.postcode.map(p => p.copy(value = p.value.toUpperCase()))
+          val expectedPostcode = nonUkAddress.postcode.map(p => p.copy(value = p.stripAllSpaces().toUpperCase()))
 
           completeSingleIndirectDisposalReturnValue(result)(_.companyAddress) shouldBe Right(
             nonUkAddress.copy(postcode = expectedPostcode)
