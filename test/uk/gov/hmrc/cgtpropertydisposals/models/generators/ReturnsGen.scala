@@ -19,6 +19,7 @@ package uk.gov.hmrc.cgtpropertydisposals.models.generators
 import io.github.martinhh.derived.scalacheck.given
 import org.scalacheck.Gen
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.given
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.CompleteReturnsGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.name.ContactName
 import uk.gov.hmrc.cgtpropertydisposals.models.TaxYearConfig
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.*
@@ -101,10 +102,9 @@ object ReturnsGen extends GenUtils {
   given completeRepresenteeAnswersGen: Gen[CompleteRepresenteeAnswers] =
     for {
       completeRepresenteeAnswers <- gen[CompleteRepresenteeAnswers]
-      email                      <- EmailGen.emailGen
       address                    <- AddressGen.addressGen
     } yield completeRepresenteeAnswers.copy(contactDetails =
-      completeRepresenteeAnswers.contactDetails.copy(address = address, emailAddress = email)
+      completeRepresenteeAnswers.contactDetails.copy(address = address)
     )
 
   given completeExampleCompanyDetailsAnswersGen: Gen[CompleteExampleCompanyDetailsAnswers] =
@@ -113,7 +113,11 @@ object ReturnsGen extends GenUtils {
   given completeSupportingEvidenceAnswersGen: Gen[CompleteSupportingEvidenceAnswers] =
     gen[CompleteSupportingEvidenceAnswers]
 
-  given amendReturnDataGen: Gen[AmendReturnData] = gen[AmendReturnData]
+  given amendReturnDataGen: Gen[AmendReturnData] =
+    for {
+      amend          <- gen[AmendReturnData]
+      completeReturn <- completeReturnGen
+    } yield amend.copy(originalReturn = amend.originalReturn.copy(completeReturn = completeReturn))
 
   given completeReturnWithSummaryGen: Gen[CompleteReturnWithSummary] = gen[CompleteReturnWithSummary]
 

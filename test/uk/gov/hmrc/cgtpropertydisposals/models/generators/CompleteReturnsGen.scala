@@ -17,19 +17,19 @@
 package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
 import org.scalacheck.{Arbitrary, Gen}
-import io.github.martinhh.derived.scalacheck.{deriveArbitraryShallow, given}
+import io.github.martinhh.derived.scalacheck.given
 import uk.gov.hmrc.cgtpropertydisposals.models.address.Address.UkAddress
 import uk.gov.hmrc.cgtpropertydisposals.models.address.Country
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.countryGen
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.given
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.LowerPriorityReturnsGen.{completeMultipleDisposalsReturnGen, completeMultipleIndirectDisposalReturnGen, completeSingleIndirectDisposalReturnGen, completeSingleMixedUseDisposalReturnGen}
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.ReturnsGen.completeRepresenteeAnswersGen
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.AcquisitionDetailsAnswers.CompleteAcquisitionDetailsAnswers
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.CompleteReturn
-import uk.gov.hmrc.cgtpropertydisposals.models.returns.CompleteReturn.{CompleteMultipleIndirectDisposalReturn, CompleteSingleDisposalReturn}
+import uk.gov.hmrc.cgtpropertydisposals.models.returns.CompleteReturn.CompleteSingleDisposalReturn
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.DisposalDetailsAnswers.CompleteDisposalDetailsAnswers
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.SingleDisposalTriageAnswers.{CompleteSingleDisposalTriageAnswers, IncompleteSingleDisposalTriageAnswers}
-import uk.gov.hmrc.cgtpropertydisposals.models.returns.MixedUsePropertyDetailsAnswers.CompleteMixedUsePropertyDetailsAnswers
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.MultipleDisposalsTriageAnswers.CompleteMultipleDisposalsTriageAnswers
-import uk.gov.hmrc.cgtpropertydisposals.models.returns.ExampleCompanyDetailsAnswers.CompleteExampleCompanyDetailsAnswers
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.ExamplePropertyDetailsAnswers.CompleteExamplePropertyDetailsAnswers
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.ExemptionAndLossesAnswers.CompleteExemptionAndLossesAnswers
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.YearToDateLiabilityAnswers.CalculatedYTDAnswers.CompleteCalculatedYTDAnswers
@@ -37,16 +37,25 @@ import uk.gov.hmrc.cgtpropertydisposals.models.returns.YearToDateLiabilityAnswer
 
 object CompleteReturnsGen extends GenUtils {
 
-  given completeReturnGen: Gen[CompleteReturn] = gen[CompleteReturn]
+  given completeReturnGen: Gen[CompleteReturn] =
+    Gen.oneOf(
+      completeSingleDisposalReturnGen,
+      completeSingleIndirectDisposalReturnGen,
+      completeMultipleDisposalsReturnGen,
+      completeMultipleIndirectDisposalReturnGen,
+      completeSingleMixedUseDisposalReturnGen
+    )
 
-  given completeSingleDisposalReturnGen: Gen[CompleteSingleDisposalReturn] =
-    for {
-      completeSingleDisposalReturn <- gen[CompleteSingleDisposalReturn]
-      ukAddress                    <- AddressGen.ukAddressGen
-    } yield completeSingleDisposalReturn.copy(propertyAddress = ukAddress)
-
-  given completeMultipleIndirectDisposalReturnGen: Gen[CompleteMultipleIndirectDisposalReturn] =
-    gen[CompleteMultipleIndirectDisposalReturn]
+  given completeSingleDisposalReturnGen: Gen[CompleteSingleDisposalReturn] = for {
+    completeSingleDisposalReturn <- gen[CompleteSingleDisposalReturn]
+    country                      <- countryGen
+    ukAddress                    <- AddressGen.ukAddressGen
+    representeeAns               <- Gen.option(completeRepresenteeAnswersGen)
+  } yield completeSingleDisposalReturn.copy(
+    triageAnswers = completeSingleDisposalReturn.triageAnswers.copy(countryOfResidence = country),
+    propertyAddress = ukAddress,
+    representeeAnswers = representeeAns
+  )
 
   given completeSingleDisposalTriageAnswersGen: Gen[CompleteSingleDisposalTriageAnswers] =
     for {

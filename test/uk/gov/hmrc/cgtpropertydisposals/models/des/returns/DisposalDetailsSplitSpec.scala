@@ -27,6 +27,7 @@ import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.*
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.LowerPriorityReturnsGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.CompleteReturn.{CompleteMultipleIndirectDisposalReturn, CompleteSingleIndirectDisposalReturn}
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.YearToDateLiabilityAnswers.NonCalculatedYTDAnswers.CompleteNonCalculatedYTDAnswers
+import io.github.martinhh.derived.scalacheck.anyGivenArbitrary
 
 class DisposalDetailsSplitSpec extends AnyWordSpec with Matchers with ScalaCheckDrivenPropertyChecks {
 

@@ -37,7 +37,11 @@ object OnboardingGen extends GenUtils {
 
   given subscriptionSuccessfulGen: Gen[SubscriptionSuccessful] = gen[SubscriptionSuccessful]
 
-  given subscribedDetailsGen: Gen[SubscribedDetails] = gen[SubscribedDetails]
+  given subscribedDetailsGen: Gen[SubscribedDetails] =
+    for {
+      subscribedDetails <- gen[SubscribedDetails]
+      address           <- AddressGen.addressGen
+    } yield subscribedDetails.copy(address = address)
 
   given desSubscriptionRequestGen: Gen[DesSubscriptionRequest] = gen[DesSubscriptionRequest]
 

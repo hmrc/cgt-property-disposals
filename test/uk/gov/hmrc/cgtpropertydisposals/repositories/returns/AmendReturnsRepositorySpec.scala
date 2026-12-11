@@ -21,11 +21,7 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import play.api.Configuration
 import play.api.test.Helpers.*
-import uk.gov.hmrc.cgtpropertydisposals.models.address.{Address, Country}
-import uk.gov.hmrc.cgtpropertydisposals.models.address.Address.NonUkAddress
-import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.*
-import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.IdGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.OnboardingGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.SubmitReturnGen.given
@@ -59,9 +55,7 @@ class AmendReturnsRepositorySpec extends AnyWordSpec with Matchers with CleanMon
     "inserting" should {
       "create a new draft return successfully" in {
         val submitReturnRequest = sample[SubmitReturnRequest]
-        println("This is submit return req -> " + submitReturnRequest.subscribedDetails.address)
         val result              = await(repository.save(submitReturnRequest).value)
-        println(result)
         result shouldBe Right(())
       }
     }

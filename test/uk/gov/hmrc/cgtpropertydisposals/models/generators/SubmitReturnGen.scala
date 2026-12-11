@@ -17,16 +17,29 @@
 package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
 import org.scalacheck.{Arbitrary, Gen}
-import io.github.martinhh.derived.scalacheck.{deriveArbitraryShallow, given}
+import io.github.martinhh.derived.scalacheck.given
 import org.scalacheck
+import org.scalacheck.Gen.option
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.CompleteReturnsGen.completeReturnGen
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.ReturnsGen.amendReturnDataGen
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.{SubmitReturnRequest, SubmitReturnResponse, SubmitReturnWrapper}
 
 object SubmitReturnGen extends GenUtils {
-  given submitReturnRequestGen: Gen[SubmitReturnRequest] = gen[SubmitReturnRequest]
+  given submitReturnRequestGen: Gen[SubmitReturnRequest] =
+    for {
+      submitReq       <- gen[SubmitReturnRequest]
+      completeReturn  <- completeReturnGen
+      address         <- AddressGen.addressGen
+      amendReturnData <- option(amendReturnDataGen)
+    } yield submitReq.copy(
+      completeReturn = completeReturn,
+      subscribedDetails = submitReq.subscribedDetails.copy(address = address),
+      amendReturnData = amendReturnData
+    )
 
   given submitReturnWrapperGen: Gen[SubmitReturnWrapper] = for {
     id          <- Gen.uuid.map(_.toString)
-    request     <- Arbitrary.arbitrary[SubmitReturnRequest]
+    request     <- submitReturnRequestGen
     lastUpdated <- Arbitrary.arbitrary[java.time.Instant]
   } yield SubmitReturnWrapper(id, request, lastUpdated)
 

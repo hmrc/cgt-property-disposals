@@ -30,7 +30,6 @@ import uk.gov.hmrc.cgtpropertydisposals.models.finance.AmountInPence
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.{nonUkAddressGen, ukAddressGen}
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.DesReturnsGen.{amendReturnTypeGen, createReturnTypeGen, desMultipleDisposalsDetailsGen, desReliefDetailsGen, desReturnDetailsGen, desSingleDisposalDetailsGen, desSingleMixedUseDisposalsDetailsGen, incomeAllowanceDetailsGen, representedPersonDetailsGen, returnDetailsGen}
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.*
-import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.given
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.countryGen
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.ReturnsGen.gainCalculatedTaxDueGen
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.TaxYearGen.taxYearGen

@@ -171,8 +171,7 @@ class SubmitReturnsControllerSpec extends ControllerSpec {
             mockSubmitReturnService(submitReturnRequest, Some(representeeDetails))(Right(submitReturnResponse))
             mockDmsSubmissionRequest(b64Html, submitReturnResponse, fileAttachments)
             mockDeleteDraftReturnService(submitReturnRequest.id)(Right(()))
-
-            val result = controller.submitReturn()(fakeRequestWithJsonBody(Json.toJson(submitReturnRequest)))
+            val result               = controller.submitReturn()(fakeRequestWithJsonBody(Json.toJson(submitReturnRequest)))
             status(result)        shouldBe OK
             contentAsJson(result) shouldBe Json.toJson(submitReturnResponse)
           }

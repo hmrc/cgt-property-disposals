@@ -162,7 +162,6 @@ class ReturnSummaryListTransformerServiceImplSpec extends AnyWordSpec with Match
             List(validDesFinancialTransaction),
             List.empty
           )
-          println(result)
           result.isLeft shouldBe true
         }
 
