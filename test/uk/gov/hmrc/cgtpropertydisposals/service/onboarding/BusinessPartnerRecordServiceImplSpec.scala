@@ -20,7 +20,7 @@ import cats.data.EitherT
 import cats.instances.future.*
 import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.when
+import org.mockito.Mockito.{clearInvocations, verifyNoInteractions, when}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.mockito.MockitoSugar.mock
@@ -130,6 +130,15 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
 
   val (name, trustName) = sample[IndividualName] -> sample[TrustName]
 
+  private def sampleBprRequest: BusinessPartnerRecordRequest =
+    sample[BusinessPartnerRecordRequest].fold[BusinessPartnerRecordRequest](
+      _.copy(nameMatch = None),
+      _.copy(nameMatch = None)
+    )
+
+  private def sampleIndividualBprRequest: IndividualBusinessPartnerRecordRequest =
+    sample[IndividualBusinessPartnerRecordRequest].copy(nameMatch = None)
+
   private val sapNumber = sample[SapNumber]
 
   private val emptyJsonBody = "{}"
@@ -169,20 +178,20 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
 
         "the response to get BPR comes back with a status other than 200" in {
           List(400, 401, 403, 404, 500, 501, 502).foreach(status =>
-            testGetBprError(sample[BusinessPartnerRecordRequest], Right(HttpResponse(status, "")))
+            testGetBprError(sampleBprRequest, Right(HttpResponse(status, "")))
           )
         }
 
         "the json in the response to get BPR cannot be parsed" in {
-          testGetBprError(sample[BusinessPartnerRecordRequest], Right(HttpResponse(200, "hello")))
+          testGetBprError(sampleBprRequest, Right(HttpResponse(200, "hello")))
         }
 
         "there is no json in the http response body when getting a BPR" in {
-          testGetBprError(sample[BusinessPartnerRecordRequest], Right(HttpResponse(200, emptyJsonBody)))
+          testGetBprError(sampleBprRequest, Right(HttpResponse(200, emptyJsonBody)))
         }
 
         "the call to get a BPR fails" in {
-          val bprRequest = sample[BusinessPartnerRecordRequest]
+          val bprRequest = sampleBprRequest
 
           mockGetBPR(bprRequest)(Left(Error(new Exception("Oh no!"))))
 
@@ -203,7 +212,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
           )
 
           testGetBprError(
-            sample[BusinessPartnerRecordRequest],
+            sampleBprRequest,
             Right(HttpResponse(200, body, Map.empty[String, Seq[String]]))
           )
         }
@@ -222,7 +231,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
           )
 
           testGetBprError(
-            sample[BusinessPartnerRecordRequest],
+            sampleBprRequest,
             Right(HttpResponse(200, body, Map.empty[String, Seq[String]]))
           )
         }
@@ -243,7 +252,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
             Some(name)
           )
 
-          val bprRequest = sample[BusinessPartnerRecordRequest]
+          val bprRequest = sampleBprRequest
 
           mockGetBPR(bprRequest)(Right(HttpResponse(200, bprResponseBody, Map.empty[String, Seq[String]])))
           mockGetSubscriptionStatus(sapNumber)(Left(Error("")))
@@ -266,7 +275,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
             Some(name)
           )
 
-          val bprRequest = sample[IndividualBusinessPartnerRecordRequest]
+          val bprRequest = sampleIndividualBprRequest
             .copy(createNewEnrolmentIfMissing = true)
 
           mockGetBPR(bprRequest)(Right(HttpResponse(200, bprBody, Map.empty[String, Seq[String]])))
@@ -291,7 +300,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
             Some(name)
           )
 
-          val bprRequest = sample[IndividualBusinessPartnerRecordRequest]
+          val bprRequest = sampleIndividualBprRequest
             .copy(createNewEnrolmentIfMissing = true)
           mockGetBPR(bprRequest)(Right(HttpResponse(200, bprBody, Map.empty[String, Seq[String]])))
           mockGetSubscriptionStatus(sapNumber)(Right(Some(cgtReference)))
@@ -316,7 +325,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
             Some(name)
           )
 
-          val bprRequest = sample[IndividualBusinessPartnerRecordRequest]
+          val bprRequest = sampleIndividualBprRequest
             .copy(createNewEnrolmentIfMissing = true)
 
           mockGetBPR(bprRequest)(Right(HttpResponse(200, bprBody, Map.empty[String, Seq[String]])))
@@ -343,7 +352,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
           )
 
           val ggCredId            = "ggCredId"
-          val bprRequest          = sample[IndividualBusinessPartnerRecordRequest]
+          val bprRequest          = sampleIndividualBprRequest
             .copy(createNewEnrolmentIfMissing = true, ggCredId = ggCredId)
           val subscribedDetails   = sample[SubscribedDetails]
           val taxEnrolmentRequest = TaxEnrolmentRequest(
@@ -364,6 +373,73 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
       }
 
       "return a BPR response" when {
+        "the returned individual name matches the requested name" in {
+          val bprRequest = sampleIndividualBprRequest.copy(nameMatch = Some(IndividualName(" JOHN ", "SMITH")))
+          val body       = bprResponseJson(
+            """
+              |"address" : {
+              |    "addressLine1" : "line1",
+              |    "postalCode"   : "postcode",
+              |    "countryCode"  : "GB"
+              |  }
+              |""".stripMargin,
+            None,
+            Some(IndividualName("John", "Smith"))
+          )
+
+          mockGetBPR(bprRequest)(Right(HttpResponse(200, body, Map.empty[String, Seq[String]])))
+          mockGetSubscriptionStatus(sapNumber)(Right(None))
+
+          await(service.getBusinessPartnerRecord(bprRequest).value) shouldBe Right(
+            BusinessPartnerRecordResponse(
+              Some(
+                expectedBpr(
+                  Some(UkAddress("line1", None, None, None, Postcode("postcode"))),
+                  Right(IndividualName("John", "Smith"))
+                )
+              ),
+              None,
+              None
+            )
+          )
+        }
+
+        "the returned individual name differs from the requested name" in {
+          val bprRequest = sampleIndividualBprRequest.copy(
+            nameMatch = Some(IndividualName("John", "Smith")),
+            createNewEnrolmentIfMissing = true
+          )
+          val body       = bprResponseJson(
+            """
+              |"address" : {
+              |    "addressLine1" : "line1",
+              |    "postalCode"   : "postcode",
+              |    "countryCode"  : "GB"
+              |  }
+              |""".stripMargin,
+            None,
+            Some(IndividualName("Jane", "Smith"))
+          )
+
+          mockGetBPR(bprRequest)(Right(HttpResponse(200, body, Map.empty[String, Seq[String]])))
+          clearInvocations(
+            mockSubscriptionService,
+            mockEnrolmentStoreProxyService,
+            mockTaxEnrolmentService,
+            mockEmailService
+          )
+
+          await(service.getBusinessPartnerRecord(bprRequest).value) shouldBe Right(
+            BusinessPartnerRecordResponse(None, None, None)
+          )
+          verifyNoInteractions(
+            mockSubscriptionService,
+            mockEnrolmentStoreProxyService,
+            mockTaxEnrolmentService,
+            mockEmailService
+          )
+        }
+
         "the call comes back with status 200 with valid JSON and a valid UK address" in {
           val body = bprResponseJson(
             """
@@ -381,7 +457,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
           )
 
           val expectedAddress = UkAddress("line1", Some("line2"), Some("line3"), Some("line4"), Postcode("postcode"))
-          val bprRequest      = sample[BusinessPartnerRecordRequest]
+          val bprRequest      = sampleBprRequest
 
           mockGetBPR(bprRequest)(Right(HttpResponse(200, body, Map.empty[String, Seq[String]])))
           mockGetSubscriptionStatus(sapNumber)(Right(None))
@@ -406,7 +482,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
             Some(name)
           )
 
-          val bprRequest = sample[BusinessPartnerRecordRequest]
+          val bprRequest = sampleBprRequest
 
           mockGetBPR(bprRequest)(Right(HttpResponse(200, body, Map.empty[String, Seq[String]])))
           mockGetSubscriptionStatus(sapNumber)(Right(None))
@@ -434,7 +510,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
           val expectedAddress =
             NonUkAddress("line1", Some("line2"), Some("line3"), Some("line4"), None, Country("HK"))
 
-          val bprRequest = sample[BusinessPartnerRecordRequest]
+          val bprRequest = sampleBprRequest
 
           mockGetBPR(bprRequest)(Right(HttpResponse(200, body, Map.empty[String, Seq[String]])))
           mockGetSubscriptionStatus(sapNumber)(Right(None))
@@ -459,7 +535,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
             None
           )
 
-          val bprRequest = sample[BusinessPartnerRecordRequest]
+          val bprRequest = sampleBprRequest
 
           mockGetBPR(bprRequest)(Right(HttpResponse(200, body, Map.empty[String, Seq[String]])))
           mockGetSubscriptionStatus(sapNumber)(Right(None))
@@ -479,7 +555,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
               |""".stripMargin
           )
 
-          val bprRequest = sample[BusinessPartnerRecordRequest]
+          val bprRequest = sampleBprRequest
 
           mockGetBPR(bprRequest)(Right(HttpResponse(404, body, Map.empty[String, Seq[String]])))
 
@@ -504,7 +580,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
           )
 
           val expectedAddress = UkAddress("line1", None, None, None, Postcode("postcode"))
-          val bprRequest      = sample[IndividualBusinessPartnerRecordRequest].copy(createNewEnrolmentIfMissing = false)
+          val bprRequest      = sampleIndividualBprRequest.copy(createNewEnrolmentIfMissing = false)
 
           mockGetBPR(bprRequest)(Right(HttpResponse(200, bprBody, Map.empty[String, Seq[String]])))
           mockGetSubscriptionStatus(sapNumber)(Right(Some(cgtReference)))
@@ -535,7 +611,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
             )
 
             val expectedAddress = UkAddress("line1", None, None, None, Postcode("postcode"))
-            val bprRequest      = sample[IndividualBusinessPartnerRecordRequest].copy(createNewEnrolmentIfMissing = true)
+            val bprRequest      = sampleIndividualBprRequest.copy(createNewEnrolmentIfMissing = true)
 
             mockGetBPR(bprRequest)(Right(HttpResponse(200, bprBody, Map.empty[String, Seq[String]])))
             mockGetSubscriptionStatus(sapNumber)(Right(Some(cgtReference)))
@@ -568,7 +644,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
 
             val expectedAddress     = UkAddress("line1", None, None, None, Postcode("postcode"))
             val ggCredId            = "ggCredId"
-            val bprRequest          = sample[IndividualBusinessPartnerRecordRequest]
+            val bprRequest          = sampleIndividualBprRequest
               .copy(createNewEnrolmentIfMissing = true, ggCredId = ggCredId)
             val subscribedDetails   = sample[SubscribedDetails]
             val taxEnrolmentRequest = TaxEnrolmentRequest(
@@ -616,7 +692,7 @@ class BusinessPartnerRecordServiceImplSpec extends AnyWordSpec with Matchers {
           val expectedAddress =
             NonUkAddress("line1", Some("line2"), Some("line3"), Some("line4"), None, Country("HK"))
 
-          val bprRequest = sample[BusinessPartnerRecordRequest]
+          val bprRequest = sampleBprRequest
 
           mockGetBPR(bprRequest)(Right(HttpResponse(200, body, Map.empty[String, Seq[String]])))
           mockGetSubscriptionStatus(sapNumber)(Right(None))
