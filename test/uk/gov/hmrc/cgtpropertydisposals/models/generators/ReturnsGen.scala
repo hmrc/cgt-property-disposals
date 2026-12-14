@@ -18,6 +18,8 @@ package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
 import io.github.martinhh.derived.scalacheck.given
 import org.scalacheck.Gen
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.CompleteReturnsGen.given
+import uk.gov.hmrc.cgtpropertydisposals.models.name.ContactName
 import uk.gov.hmrc.cgtpropertydisposals.models.TaxYearConfig
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.*
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.AcquisitionDetailsAnswers.CompleteAcquisitionDetailsAnswers
@@ -51,7 +53,9 @@ object ReturnsGen extends GenUtils {
   given gainCalculatedTaxDueGen: Gen[GainCalculatedTaxDue] = gen[GainCalculatedTaxDue]
 
   given listReturnResponseGen: Gen[ListReturnsResponse] =
-    gen[ListReturnsResponse]
+    for {
+      returnSummary <- returnSummaryGen
+    } yield ListReturnsResponse(List(returnSummary))
 
   given taxYearGen: Gen[TaxYear] = gen[TaxYear]
 
@@ -60,9 +64,20 @@ object ReturnsGen extends GenUtils {
   given disposalDateGen: Gen[DisposalDate] = gen[DisposalDate]
 
   given calculateCgtTaxDueRequestGen: Gen[CalculateCgtTaxDueRequest] =
-    gen[CalculateCgtTaxDueRequest]
+    for {
+      calculateCgtTaxDueReq <- gen[CalculateCgtTaxDueRequest]
+      ukAddress             <- AddressGen.ukAddressGen
+      country               <- AddressGen.countryGen
+    } yield calculateCgtTaxDueReq.copy(
+      triageAnswers = calculateCgtTaxDueReq.triageAnswers.copy(countryOfResidence = country),
+      address = ukAddress
+    )
 
-  given returnSummaryGen: Gen[ReturnSummary] = gen[ReturnSummary]
+  given returnSummaryGen: Gen[ReturnSummary] =
+    for {
+      returnSummary <- gen[ReturnSummary]
+      address       <- AddressGen.addressGen
+    } yield returnSummary.copy(propertyAddress = address)
 
   given assetTypeGen: Gen[AssetType] = gen[AssetType]
 
@@ -70,11 +85,26 @@ object ReturnsGen extends GenUtils {
 
   given supportingEvidenceGen: Gen[SupportingEvidence] = gen[SupportingEvidence]
 
-  given representeeDetailsGen: Gen[RepresenteeDetails] = gen[RepresenteeDetails]
+  given representeeDetailsGen: Gen[RepresenteeDetails] =
+    for {
+      representeeDetails <- gen[RepresenteeDetails]
+      contactDetails     <- representeeContactDetailsGen
+    } yield representeeDetails.copy(answers = representeeDetails.answers.copy(contactDetails = contactDetails))
 
-  given representeeContactDetailsGen: Gen[RepresenteeContactDetails] = gen[RepresenteeContactDetails]
+  given representeeContactDetailsGen: Gen[RepresenteeContactDetails] =
+    for {
+      contactName <- gen[ContactName]
+      address     <- AddressGen.addressGen
+      email       <- EmailGen.emailGen
+    } yield RepresenteeContactDetails(contactName, address, email)
 
-  given completeRepresenteeAnswersGen: Gen[CompleteRepresenteeAnswers] = gen[CompleteRepresenteeAnswers]
+  given completeRepresenteeAnswersGen: Gen[CompleteRepresenteeAnswers] =
+    for {
+      completeRepresenteeAnswers <- gen[CompleteRepresenteeAnswers]
+      address                    <- AddressGen.addressGen
+    } yield completeRepresenteeAnswers.copy(contactDetails =
+      completeRepresenteeAnswers.contactDetails.copy(address = address)
+    )
 
   given completeExampleCompanyDetailsAnswersGen: Gen[CompleteExampleCompanyDetailsAnswers] =
     gen[CompleteExampleCompanyDetailsAnswers]
@@ -82,8 +112,17 @@ object ReturnsGen extends GenUtils {
   given completeSupportingEvidenceAnswersGen: Gen[CompleteSupportingEvidenceAnswers] =
     gen[CompleteSupportingEvidenceAnswers]
 
-  given amendReturnDataGen: Gen[AmendReturnData] = gen[AmendReturnData]
+  given amendReturnDataGen: Gen[AmendReturnData] =
+    for {
+      amendReturnData           <- gen[AmendReturnData]
+      completeReturnWithSummary <- completeReturnWithSummaryGen
+    } yield amendReturnData.copy(originalReturn = completeReturnWithSummary)
 
-  given completeReturnWithSummaryGen: Gen[CompleteReturnWithSummary] = gen[CompleteReturnWithSummary]
+  given completeReturnWithSummaryGen: Gen[CompleteReturnWithSummary] =
+    for {
+      completeReturnWithSummary <- gen[CompleteReturnWithSummary]
+      returnSummary             <- returnSummaryGen
+      completeReturn            <- completeReturnGen
+    } yield completeReturnWithSummary.copy(completeReturn = completeReturn, summary = returnSummary)
 
 }

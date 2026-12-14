@@ -18,11 +18,16 @@ package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
 import io.github.martinhh.derived.scalacheck.given
 import org.scalacheck.Gen
+import org.scalacheck.Gen.{const, option}
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.given
 import uk.gov.hmrc.cgtpropertydisposals.models.onboarding.bpr.BusinessPartnerRecordRequest.IndividualBusinessPartnerRecordRequest
 import uk.gov.hmrc.cgtpropertydisposals.models.onboarding.bpr.{BusinessPartnerRecord, BusinessPartnerRecordRequest}
 
 object BusinessPartnerRecordGen extends GenUtils:
-  given bprGen: Gen[BusinessPartnerRecord] = gen[BusinessPartnerRecord]
+  given bprGen: Gen[BusinessPartnerRecord] = for {
+    bpr <- gen[BusinessPartnerRecord]
+    a   <- option(addressGen)
+  } yield bpr.copy(address = a)
 
   given bprRequestGen: Gen[BusinessPartnerRecordRequest] = gen[BusinessPartnerRecordRequest]
 
