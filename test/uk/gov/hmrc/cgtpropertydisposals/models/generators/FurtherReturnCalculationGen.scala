@@ -22,12 +22,22 @@ import io.github.martinhh.derived.scalacheck.given
 
 object FurtherReturnCalculationGen extends GenUtils {
   given taxableGainOrLossCalculationRequestGen: Gen[TaxableGainOrLossCalculationRequest] =
-    gen[TaxableGainOrLossCalculationRequest]
+    for {
+      taxableGainOrLossCalc <- gen[TaxableGainOrLossCalculationRequest]
+      ukAddress             <- AddressGen.ukAddressGen
+    } yield taxableGainOrLossCalc.copy(address = ukAddress)
 
   given taxableGainOrLossCalculationGen: Gen[TaxableGainOrLossCalculation] = gen[TaxableGainOrLossCalculation]
 
   given ytdLiabilityCalculationRequestGen: Gen[YearToDateLiabilityCalculationRequest] =
-    gen[YearToDateLiabilityCalculationRequest]
+    for {
+      yearToDateLiabilityCalcReq <- gen[YearToDateLiabilityCalculationRequest]
+      country                    <- AddressGen.countryGen
+    } yield yearToDateLiabilityCalcReq.copy(
+      triageAnswers = yearToDateLiabilityCalcReq.triageAnswers.copy(
+        countryOfResidence = country
+      )
+    )
 
   given ytdLiabilityCalculationGen: Gen[YearToDateLiabilityCalculation] = gen[YearToDateLiabilityCalculation]
 

@@ -2047,7 +2047,7 @@ class ReturnTransformerServiceImplSpec extends AnyWordSpec with Matchers {
             )
           )
 
-          val expectedPostcode = nonUkAddress.postcode.map(p => p.copy(value = p.value.toUpperCase()))
+          val expectedPostcode = nonUkAddress.postcode.map(p => p.copy(value = p.stripAllSpaces().toUpperCase()))
 
           completeSingleIndirectDisposalReturnValue(result)(_.companyAddress) shouldBe Right(
             nonUkAddress.copy(postcode = expectedPostcode)
