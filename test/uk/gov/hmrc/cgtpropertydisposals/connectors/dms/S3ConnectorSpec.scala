@@ -99,7 +99,9 @@ class S3ConnectorSpec
       "return an error if the http call to download the file fails" in {
         List(
           buildWsResponse(400),
-          buildWsResponse(500)
+          buildWsResponse(403),
+          buildWsResponse(500),
+          buildWsResponse(503)
         ).foreach { httpResponse =>
           withClue(s"For http response [${httpResponse.toString}]") {
             when(
@@ -118,7 +120,7 @@ class S3ConnectorSpec
                     Map("fileName" -> "f1.text", "fileMimeType" -> "application/pdf")
                   )
                 )
-            ) shouldBe Left(Error(s"could not download file from s3"))
+            ) shouldBe Left(Error(s"could not download file from s3: HTTP ${httpResponse.status}"))
           }
         }
       }

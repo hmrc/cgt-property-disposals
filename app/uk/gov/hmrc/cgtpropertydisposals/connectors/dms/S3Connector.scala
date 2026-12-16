@@ -64,8 +64,16 @@ class S3ConnectorImpl @Inject() (
         EitherT.fromOption[Future](upscanSuccess.uploadDetails.get("fileMimeType"), Error("missing file descriptors"))
       response <- EitherT.right[Error](playHttpClient.get(upscanSuccess.downloadUrl, headers, timeout))
       _        <-
-        if is4xx(response.status) || is5xx(response.status) then {
-          EitherT.leftT[Future, Unit](Error("could not download file from s3"))
+        if is4xx(response.status) then {
+          logger.warn(s"S3 download rejected with HTTP ${response.status}")
+          EitherT.leftT[Future, Unit](
+            Error(s"could not download file from s3: HTTP ${response.status}")
+          )
+        } else if is5xx(response.status) then {
+          logger.error(s"S3 download failed with HTTP ${response.status}")
+          EitherT.leftT[Future, Unit](
+            Error(s"could not download file from s3: HTTP ${response.status}")
+          )
         } else {
           EitherT.rightT[Future, Error](())
         }
