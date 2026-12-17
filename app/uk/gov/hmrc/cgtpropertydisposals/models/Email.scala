@@ -18,22 +18,45 @@ package uk.gov.hmrc.cgtpropertydisposals.models
 
 import cats.data.NonEmptyList
 import cats.data.Validated.{Invalid, Valid}
-import play.api.libs.functional.syntax._
-import play.api.libs.json.Format
+import play.api.libs.json.{Format, JsString, JsonValidationError, Reads, Writes}
+
+import java.util.function.Predicate
 
 final case class Email(value: String)
 
 object Email {
 
-  implicit val format: Format[Email] =
-    implicitly[Format[String]].inmap(Email(_), _.value)
+  private val emailRegex: Predicate[String] =
+    """^[a-zA-Z0-9\.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$""".r.pattern
+      .asPredicate()
+
+  private val emailMaxLength = 254
+
+  private def isValidEmail(email: String): Boolean =
+    email.nonEmpty &&
+      email.length <= emailMaxLength &&
+      emailRegex.test(email)
+
+  implicit val format: Format[Email] = Format(
+    implicitly[Reads[String]]
+      .filter(JsonValidationError("Invalid email address"))(
+        isValidEmail
+      )
+      .map(Email(_)),
+    Writes[Email](email => JsString(email.value))
+  )
 
   def emailValidation(
     email: Option[String]
   ): Validation[Email] =
     email match {
-      case Some(emailAddress) => Valid(Email(emailAddress))
-      case None               => Invalid(NonEmptyList.one("Email address is missing"))
-    }
+      case Some(emailAddress) if isValidEmail(emailAddress) =>
+        Valid(Email(emailAddress))
 
+      case Some(_) =>
+        Invalid(NonEmptyList.one("Invalid email address"))
+
+      case None =>
+        Invalid(NonEmptyList.one("Email address is missing"))
+    }
 }
