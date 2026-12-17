@@ -18,6 +18,7 @@ package uk.gov.hmrc.cgtpropertydisposals.models.ids
 
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import play.api.libs.json.{JsError, JsSuccess, Json, JsonValidationError}
 
 class CgtReferenceSpec extends AnyWordSpec with Matchers {
 
@@ -26,6 +27,24 @@ class CgtReferenceSpec extends AnyWordSpec with Matchers {
     "have a binder" in {
       CgtReference.binder.bind("cgt", "ref")                 shouldBe Right(CgtReference("ref"))
       CgtReference.binder.unbind("cgt", CgtReference("ref")) shouldBe "ref"
+    }
+
+    "successfully read a valid CGT reference with length of 15 characters" in {
+      val json = Json.parse("""{"value":"XA123456789012"}""")
+
+      val result = json.validate[CgtReference]
+
+      result shouldBe JsSuccess(CgtReference("XA123456789012"))
+    }
+    
+    "return validation error when CGT reference exceeds 15 characters" in {
+      val json = Json.parse("""{"value":"XA123456789012345"}""")
+
+      val result = json.validate[CgtReference]
+
+      result shouldBe JsError(
+        JsonValidationError("CGT Reference invalid, more than 15")
+      )
     }
 
   }
