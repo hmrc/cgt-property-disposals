@@ -28,15 +28,12 @@ import uk.gov.hmrc.cgtpropertydisposals.models.generators.Generators.*
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.UpscanGen.{upscanUploadGen, upscanUploadWrapper}
 import uk.gov.hmrc.cgtpropertydisposals.models.upscan.{UploadReference, UpscanUpload, UpscanUploadWrapper}
 import uk.gov.hmrc.cgtpropertydisposals.repositories.CurrentInstant
-import uk.gov.hmrc.mongo.test.CleanMongoCollectionSupport
+import uk.gov.hmrc.mongo.test.MongoSupport
 
 import java.time.{Clock, Instant, LocalDateTime, ZoneOffset}
 import scala.concurrent.ExecutionContext.Implicits.global
 
-class UpscanRepositorySpec extends AnyWordSpec with Matchers with CleanMongoCollectionSupport {
-
-  override def beforeEach(): Unit =
-    await(repository.collection.deleteMany(Filters.empty()).toFuture())
+class UpscanRepositorySpec extends AnyWordSpec with Matchers with MongoSupport {
 
   val config: Configuration = Configuration(
     ConfigFactory.parseString(
@@ -142,7 +139,7 @@ class UpscanRepositorySpec extends AnyWordSpec with Matchers with CleanMongoColl
     "ggCredIdCounter" should {
       "should return counter where ggCredID is not set" in {
 
-        val upscanUploadWrapper1 = sample[UpscanUploadWrapper].copy(ggCredId = Some(ggCredId))
+        val upscanUploadWrapper1 = sample[UpscanUploadWrapper]
         val upscanUploadWrapper2 = sample[UpscanUploadWrapper].copy(ggCredId = None)
         val upscanUploadWrapper3 = sample[UpscanUploadWrapper].copy(ggCredId = None)
 
