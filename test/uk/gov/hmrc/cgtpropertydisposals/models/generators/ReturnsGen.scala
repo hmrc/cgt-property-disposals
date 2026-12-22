@@ -19,6 +19,8 @@ package uk.gov.hmrc.cgtpropertydisposals.models.generators
 import io.github.martinhh.derived.scalacheck.given
 import org.scalacheck.Gen
 import uk.gov.hmrc.cgtpropertydisposals.models.TaxYearConfig
+import uk.gov.hmrc.cgtpropertydisposals.models.address.Address
+import uk.gov.hmrc.cgtpropertydisposals.models.name.ContactName
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.*
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.AcquisitionDetailsAnswers.CompleteAcquisitionDetailsAnswers
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.CalculatedTaxDue.{GainCalculatedTaxDue, NonGainCalculatedTaxDue}
@@ -72,9 +74,20 @@ object ReturnsGen extends GenUtils {
 
   given representeeDetailsGen: Gen[RepresenteeDetails] = gen[RepresenteeDetails]
 
-  given representeeContactDetailsGen: Gen[RepresenteeContactDetails] = gen[RepresenteeContactDetails]
+  given representeeContactDetailsGen: Gen[RepresenteeContactDetails] =
+    for {
+      contactName <- gen[ContactName]
+      address     <- gen[Address]
+      email       <- EmailGen.emailGen
+    } yield RepresenteeContactDetails(contactName, address, email)
 
-  given completeRepresenteeAnswersGen: Gen[CompleteRepresenteeAnswers] = gen[CompleteRepresenteeAnswers]
+  given completeRepresenteeAnswersGen: Gen[CompleteRepresenteeAnswers] =
+    for {
+      completeRepresenteeAnswers <- gen[CompleteRepresenteeAnswers]
+      email                      <- EmailGen.emailGen
+    } yield completeRepresenteeAnswers.copy(contactDetails =
+      completeRepresenteeAnswers.contactDetails.copy(emailAddress = email)
+    )
 
   given completeExampleCompanyDetailsAnswersGen: Gen[CompleteExampleCompanyDetailsAnswers] =
     gen[CompleteExampleCompanyDetailsAnswers]

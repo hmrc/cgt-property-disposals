@@ -18,11 +18,20 @@ package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
 import io.github.martinhh.derived.scalacheck.given
 import org.scalacheck.Gen
+import uk.gov.hmrc.cgtpropertydisposals.models.Email
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.DraftReturnGen.gen
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.*
+import uk.gov.hmrc.cgtpropertydisposals.models.returns.RepresenteeAnswers.{CompleteRepresenteeAnswers, IncompleteRepresenteeAnswers}
 
 object DraftReturnGen extends LowerPriorityDraftReturnGen {
-  given singleDisposalDraftReturnGen: Gen[DraftSingleDisposalReturn] = gen[DraftSingleDisposalReturn]
+
+  given singleDisposalDraftReturnGen: Gen[DraftSingleDisposalReturn] =
+    for {
+      draftSingleDisposalReturn <- gen[DraftSingleDisposalReturn]
+      email                     <- EmailGen.emailGen
+    } yield draftSingleDisposalReturn.copy(representeeAnswers =
+      draftSingleDisposalReturn.representeeAnswers.map(fixRepresentee(_, email))
+    )
 
   given draftReturnGen: Gen[DraftReturn] = Gen.oneOf(
     singleDisposalDraftReturnGen,
@@ -35,14 +44,47 @@ object DraftReturnGen extends LowerPriorityDraftReturnGen {
 
 trait LowerPriorityDraftReturnGen extends GenUtils {
 
-  given multipleDisposalDraftReturnGen: Gen[DraftMultipleDisposalsReturn] = gen[DraftMultipleDisposalsReturn]
+  given multipleDisposalDraftReturnGen: Gen[DraftMultipleDisposalsReturn] =
+    for {
+      draftMultipleDisposalsReturn <- gen[DraftMultipleDisposalsReturn]
+      email                        <- EmailGen.emailGen
+    } yield draftMultipleDisposalsReturn.copy(representeeAnswers =
+      draftMultipleDisposalsReturn.representeeAnswers.map(fixRepresentee(_, email))
+    )
 
   given multipleIndirectDisposalDraftReturnGen: Gen[DraftMultipleIndirectDisposalsReturn] =
-    gen[DraftMultipleIndirectDisposalsReturn]
+    for {
+      draftMultipleIndirectDisposalsReturn <- gen[DraftMultipleIndirectDisposalsReturn]
+      email                                <- EmailGen.emailGen
+    } yield draftMultipleIndirectDisposalsReturn.copy(representeeAnswers =
+      draftMultipleIndirectDisposalsReturn.representeeAnswers.map(fixRepresentee(_, email))
+    )
 
   given singleIndirectDisposalDraftReturnGen: Gen[DraftSingleIndirectDisposalReturn] =
-    gen[DraftSingleIndirectDisposalReturn]
+    for {
+      draftSingleIndirectDisposalReturn <- gen[DraftSingleIndirectDisposalReturn]
+      email                             <- EmailGen.emailGen
+    } yield draftSingleIndirectDisposalReturn.copy(representeeAnswers =
+      draftSingleIndirectDisposalReturn.representeeAnswers.map(fixRepresentee(_, email))
+    )
 
   given singleMixedUseDraftReturnGen: Gen[DraftSingleMixedUseDisposalReturn] =
-    gen[DraftSingleMixedUseDisposalReturn]
+    for {
+      draftSingleMixedUseDisposalReturn <- gen[DraftSingleMixedUseDisposalReturn]
+      email                             <- EmailGen.emailGen
+    } yield draftSingleMixedUseDisposalReturn.copy(representeeAnswers =
+      draftSingleMixedUseDisposalReturn.representeeAnswers.map(fixRepresentee(_, email))
+    )
 }
+
+protected def fixRepresentee(representeeAnswers: RepresenteeAnswers, email: Email): RepresenteeAnswers =
+  representeeAnswers match {
+    case completeRepresenteeAnswers: CompleteRepresenteeAnswers     =>
+      completeRepresenteeAnswers.copy(contactDetails =
+        completeRepresenteeAnswers.contactDetails.copy(emailAddress = email)
+      )
+    case incompleteRepresenteeAnswers: IncompleteRepresenteeAnswers =>
+      incompleteRepresenteeAnswers.copy(contactDetails =
+        incompleteRepresenteeAnswers.contactDetails.map(_.copy(emailAddress = email))
+      )
+  }
