@@ -47,6 +47,7 @@ import uk.gov.hmrc.cgtpropertydisposals.util.Logging._
 import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse}
 
 import java.time.{Clock, LocalDateTime}
+import java.util.Locale
 import scala.concurrent.{ExecutionContext, Future}
 
 @ImplementedBy(classOf[BusinessPartnerRecordServiceImpl])
@@ -153,7 +154,13 @@ class BusinessPartnerRecordServiceImpl @Inject() (
         response
           .parseJSON[DesBusinessPartnerRecord]()
           .flatMap(toBusinessPartnerRecord)
-          .map(Some(_))
+          .map { bpr =>
+            if nameMatchesRequest(bprRequest, bpr) then Some(bpr)
+            else {
+              logger.warn("BPR returned an individual record with a different name from the request")
+              None
+            }
+          }
           .leftMap { e =>
             metrics.registerWithIdErrorCounter.inc()
             Error(e, identifiers*)
@@ -169,6 +176,20 @@ class BusinessPartnerRecordServiceImpl @Inject() (
   private def isNotFoundResponse(response: HttpResponse): Boolean =
     // check that a 404 response has actually come from DES by inspecting the body
     response.status === NOT_FOUND && response.parseJSON[DesErrorResponse]().map(_.code).exists(_ === "NOT_FOUND")
+
+  private def nameMatchesRequest(bprRequest: BusinessPartnerRecordRequest, bpr: BusinessPartnerRecord): Boolean =
+    bprRequest.fold(
+      _ => true,
+      _.nameMatch.forall(expected =>
+        bpr.name.toOption.exists(actual =>
+          normalizeName(expected.firstName) == normalizeName(actual.firstName) &&
+            normalizeName(expected.lastName) == normalizeName(actual.lastName)
+        )
+      )
+    )
+
+  private def normalizeName(value: String): String =
+    value.trim.replaceAll("\\s+", " ").toLowerCase(Locale.UK)
 
   private def toBusinessPartnerRecord(d: DesBusinessPartnerRecord): Either[String, BusinessPartnerRecord] = {
     val address: Option[Address] =
