@@ -20,6 +20,7 @@ import io.github.martinhh.derived.scalacheck.given
 import org.scalacheck.{Arbitrary, Gen}
 import uk.gov.hmrc.cgtpropertydisposals.models.address.Address.{NonUkAddress, UkAddress}
 import uk.gov.hmrc.cgtpropertydisposals.models.address.{Address, Country, Postcode}
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.AddressGen.postcodeGen
 
 trait AddressHigherPriorityGen {
   implicit val postcodeGen: Gen[Postcode] = Generators.stringGen.map(Postcode(_))
@@ -46,9 +47,19 @@ object AddressGen extends AddressLowerPriorityGen {
       p <- postcodeGen
     } yield a.copy(postcode = p)
 
-  given countryGen: Gen[Country] = Gen.oneOf(Country.countryCodes.map(Country(_)))
+  given countryGen: Gen[Country] = Gen.oneOf("HK", "IN", "US", "FR", "DE").map(code => Country(code))
+
+  given Arbitrary[Country] = Arbitrary(countryGen)
 }
 
 trait AddressLowerPriorityGen extends GenUtils {
-  given nonUkAddressGen: Gen[NonUkAddress] = gen[NonUkAddress]
+  given nonUkAddressGen: Gen[NonUkAddress] = for {
+    line1    <- Generators.stringGen
+    line2    <- Gen.option(Generators.stringGen)
+    line3    <- Gen.option(Generators.stringGen)
+    line4    <- Gen.option(Generators.stringGen)
+    postcode <- Gen.option(postcodeGen)
+    country  <- AddressGen.countryGen
+  } yield NonUkAddress(line1, line2, line3, line4, postcode, country)
+
 }

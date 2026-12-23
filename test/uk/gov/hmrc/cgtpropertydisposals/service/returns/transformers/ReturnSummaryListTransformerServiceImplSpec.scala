@@ -95,7 +95,6 @@ class ReturnSummaryListTransformerServiceImplSpec extends AnyWordSpec with Match
             List.empty,
             List.empty
           )
-
           result.isLeft shouldBe true
         }
 
@@ -133,17 +132,16 @@ class ReturnSummaryListTransformerServiceImplSpec extends AnyWordSpec with Match
           }
         }
 
-        "an address is found which is a non-uk address" in {
+        "an address is found which is a non-uk address with invalid country" in {
           val result = transformer.toReturnSummaryList(
             List(
               validDesReturnSummary.copy(
-                propertyAddress = Address.toAddressDetails(sample[NonUkAddress])
+                propertyAddress = Address.toAddressDetails(sample[NonUkAddress].copy(country = Country("Invalid")))
               )
             ),
             List(validDesFinancialTransaction),
             List.empty
           )
-
           result.isLeft shouldBe true
         }
 

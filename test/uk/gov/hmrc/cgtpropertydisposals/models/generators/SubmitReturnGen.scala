@@ -18,62 +18,27 @@ package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
 import org.scalacheck.{Arbitrary, Gen}
 import io.github.martinhh.derived.scalacheck.given
+import org.scalacheck
+import org.scalacheck.Gen.option
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.CompleteReturnsGen.completeReturnGen
+import uk.gov.hmrc.cgtpropertydisposals.models.generators.ReturnsGen.amendReturnDataGen
 import uk.gov.hmrc.cgtpropertydisposals.models.Email
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.CompleteReturn.{CompleteMultipleDisposalsReturn, CompleteMultipleIndirectDisposalReturn, CompleteSingleDisposalReturn, CompleteSingleIndirectDisposalReturn, CompleteSingleMixedUseDisposalReturn}
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.RepresenteeAnswers.CompleteRepresenteeAnswers
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.{CompleteReturn, SubmitReturnRequest, SubmitReturnResponse, SubmitReturnWrapper}
 
 object SubmitReturnGen extends GenUtils {
-
-  private def filteredEmail(
-    completeRepresenteeAnswers: CompleteRepresenteeAnswers,
-    email: Email
-  ): CompleteRepresenteeAnswers =
-    completeRepresenteeAnswers.copy(contactDetails =
-      completeRepresenteeAnswers.contactDetails.copy(emailAddress = email)
-    )
-
-  private def fixCompleteReturn(completeReturn: CompleteReturn, email: Email, n: Int): CompleteReturn =
-    completeReturn match {
-      case completeMultipleDisposalsReturn: CompleteMultipleDisposalsReturn               =>
-        completeMultipleDisposalsReturn.copy(
-          triageAnswers = completeMultipleDisposalsReturn.triageAnswers.copy(numberOfProperties = n),
-          representeeAnswers = completeMultipleDisposalsReturn.representeeAnswers.map(filteredEmail(_, email))
-        )
-      case completeMultipleIndirectDisposalReturn: CompleteMultipleIndirectDisposalReturn =>
-        completeMultipleIndirectDisposalReturn.copy(
-          triageAnswers = completeMultipleIndirectDisposalReturn.triageAnswers.copy(numberOfProperties = n),
-          representeeAnswers = completeMultipleIndirectDisposalReturn.representeeAnswers.map(filteredEmail(_, email))
-        )
-      case completeSingleDisposalReturn: CompleteSingleDisposalReturn                     =>
-        completeSingleDisposalReturn.copy(representeeAnswers =
-          completeSingleDisposalReturn.representeeAnswers.map(filteredEmail(_, email))
-        )
-      case completeSingleIndirectDisposalReturn: CompleteSingleIndirectDisposalReturn     =>
-        completeSingleIndirectDisposalReturn.copy(representeeAnswers =
-          completeSingleIndirectDisposalReturn.representeeAnswers.map(filteredEmail(_, email))
-        )
-      case completeSingleMixedUseDisposalReturn: CompleteSingleMixedUseDisposalReturn     =>
-        completeSingleMixedUseDisposalReturn.copy(representeeAnswers =
-          completeSingleMixedUseDisposalReturn.representeeAnswers.map(filteredEmail(_, email))
-        )
-    }
-
   given submitReturnRequestGen: Gen[SubmitReturnRequest] =
     for {
-      submitReturnRequest <- gen[SubmitReturnRequest]
-      email               <- EmailGen.emailGen
-      n                   <- Gen.choose(1, 999)
-    } yield submitReturnRequest.copy(
-      subscribedDetails = submitReturnRequest.subscribedDetails.copy(emailAddress = email),
-      completeReturn = fixCompleteReturn(submitReturnRequest.completeReturn, email, n),
-      amendReturnData = submitReturnRequest.amendReturnData.map { amendReturnData =>
-        amendReturnData.copy(
-          originalReturn = amendReturnData.originalReturn.copy(
-            completeReturn = fixCompleteReturn(amendReturnData.originalReturn.completeReturn, email, n)
-          )
-        )
-      }
+      submitReq       <- gen[SubmitReturnRequest]
+      email           <- EmailGen.emailGen
+      completeReturn  <- completeReturnGen
+      address         <- AddressGen.addressGen
+      amendReturnData <- option(amendReturnDataGen)
+    } yield submitReq.copy(
+      completeReturn = completeReturn,
+      subscribedDetails = submitReq.subscribedDetails.copy(address = address, emailAddress = email),
+      amendReturnData = amendReturnData
     )
 
   given submitReturnWrapperGen: Gen[SubmitReturnWrapper] = for {
