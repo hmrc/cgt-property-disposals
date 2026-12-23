@@ -16,12 +16,16 @@
 
 package uk.gov.hmrc.cgtpropertydisposals.models.generators
 
+import org.scalacheck.{Arbitrary, Gen}
 import io.github.martinhh.derived.scalacheck.given
-import org.scalacheck.Gen
 import uk.gov.hmrc.cgtpropertydisposals.models.Email
+import uk.gov.hmrc.cgtpropertydisposals.models.address.{Address, Country}
+import org.scalacheck.Gen.{const, option}
 import uk.gov.hmrc.cgtpropertydisposals.models.generators.DraftReturnGen.gen
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.*
+import uk.gov.hmrc.cgtpropertydisposals.models.returns.MultipleDisposalsTriageAnswers.{CompleteMultipleDisposalsTriageAnswers, IncompleteMultipleDisposalsTriageAnswers}
 import uk.gov.hmrc.cgtpropertydisposals.models.returns.RepresenteeAnswers.{CompleteRepresenteeAnswers, IncompleteRepresenteeAnswers}
+import uk.gov.hmrc.cgtpropertydisposals.models.returns.SingleDisposalTriageAnswers.{CompleteSingleDisposalTriageAnswers, IncompleteSingleDisposalTriageAnswers}
 
 object DraftReturnGen extends LowerPriorityDraftReturnGen {
 
@@ -29,8 +33,16 @@ object DraftReturnGen extends LowerPriorityDraftReturnGen {
     for {
       draftSingleDisposalReturn <- gen[DraftSingleDisposalReturn]
       email                     <- EmailGen.emailGen
-    } yield draftSingleDisposalReturn.copy(representeeAnswers =
-      draftSingleDisposalReturn.representeeAnswers.map(fixRepresentee(_, email))
+      ukAddress                 <- option(AddressGen.ukAddressGen)
+      address                   <- AddressGen.addressGen
+      country                   <- AddressGen.countryGen
+      triageAnswer              <-
+        draftSingleDisposalReturn.triageAnswers.map(FixGenToPassValidation.fixSingleDisposalTriageAnswers(_, country))
+    } yield draftSingleDisposalReturn.copy(
+      triageAnswers = triageAnswer,
+      representeeAnswers =
+        draftSingleDisposalReturn.representeeAnswers.map(FixGenToPassValidation.fixRepresentee(_, address, email)),
+      propertyAddress = ukAddress
     )
 
   given draftReturnGen: Gen[DraftReturn] = Gen.oneOf(
@@ -40,51 +52,94 @@ object DraftReturnGen extends LowerPriorityDraftReturnGen {
     multipleDisposalDraftReturnGen,
     multipleIndirectDisposalDraftReturnGen
   )
+
 }
 
 trait LowerPriorityDraftReturnGen extends GenUtils {
 
-  given multipleDisposalDraftReturnGen: Gen[DraftMultipleDisposalsReturn] =
+  given multipleDisposalDraftReturnGen: Gen[DraftMultipleDisposalsReturn]                 =
     for {
-      draftMultipleDisposalsReturn <- gen[DraftMultipleDisposalsReturn]
-      email                        <- EmailGen.emailGen
-    } yield draftMultipleDisposalsReturn.copy(representeeAnswers =
-      draftMultipleDisposalsReturn.representeeAnswers.map(fixRepresentee(_, email))
+      draft        <- gen[DraftMultipleDisposalsReturn]
+      email        <- EmailGen.emailGen
+      address      <- AddressGen.addressGen
+      country      <- AddressGen.countryGen
+      triageAnswer <- draft.triageAnswers.map(FixGenToPassValidation.fixMultipleDisposalTriageAnswers(_, country))
+    } yield draft.copy(
+      triageAnswers = triageAnswer,
+      representeeAnswers = draft.representeeAnswers.map(FixGenToPassValidation.fixRepresentee(_, address, email))
     )
-
   given multipleIndirectDisposalDraftReturnGen: Gen[DraftMultipleIndirectDisposalsReturn] =
     for {
-      draftMultipleIndirectDisposalsReturn <- gen[DraftMultipleIndirectDisposalsReturn]
-      email                                <- EmailGen.emailGen
-    } yield draftMultipleIndirectDisposalsReturn.copy(representeeAnswers =
-      draftMultipleIndirectDisposalsReturn.representeeAnswers.map(fixRepresentee(_, email))
+      draft        <- gen[DraftMultipleIndirectDisposalsReturn]
+      email        <- EmailGen.emailGen
+      address      <- AddressGen.addressGen
+      country      <- AddressGen.countryGen
+      triageAnswer <- draft.triageAnswers.map(FixGenToPassValidation.fixMultipleDisposalTriageAnswers(_, country))
+    } yield draft.copy(
+      triageAnswers = triageAnswer,
+      representeeAnswers = draft.representeeAnswers.map(FixGenToPassValidation.fixRepresentee(_, address, email))
     )
 
-  given singleIndirectDisposalDraftReturnGen: Gen[DraftSingleIndirectDisposalReturn] =
-    for {
-      draftSingleIndirectDisposalReturn <- gen[DraftSingleIndirectDisposalReturn]
-      email                             <- EmailGen.emailGen
-    } yield draftSingleIndirectDisposalReturn.copy(representeeAnswers =
-      draftSingleIndirectDisposalReturn.representeeAnswers.map(fixRepresentee(_, email))
-    )
+  given singleIndirectDisposalDraftReturnGen: Gen[DraftSingleIndirectDisposalReturn] = for {
+    draftSingleDisposalReturn <- gen[DraftSingleIndirectDisposalReturn]
+    email                     <- EmailGen.emailGen
+    companyAddress            <- option(AddressGen.addressGen)
+    address                   <- AddressGen.addressGen
+    country                   <- AddressGen.countryGen
+    triageAnswer              <-
+      draftSingleDisposalReturn.triageAnswers.map(FixGenToPassValidation.fixSingleDisposalTriageAnswers(_, country))
+  } yield draftSingleDisposalReturn.copy(
+    triageAnswers = triageAnswer,
+    representeeAnswers =
+      draftSingleDisposalReturn.representeeAnswers.map(FixGenToPassValidation.fixRepresentee(_, address, email)),
+    companyAddress = companyAddress
+  )
+  given singleMixedUseDraftReturnGen: Gen[DraftSingleMixedUseDisposalReturn]         = for {
+    draftSingle  <- gen[DraftSingleMixedUseDisposalReturn]
+    email        <- EmailGen.emailGen
+    address      <- AddressGen.addressGen
+    country      <- AddressGen.countryGen
+    triageAnswer <- draftSingle.triageAnswers.map(FixGenToPassValidation.fixSingleDisposalTriageAnswers(_, country))
+  } yield draftSingle.copy(
+    triageAnswers = triageAnswer,
+    representeeAnswers = draftSingle.representeeAnswers.map(FixGenToPassValidation.fixRepresentee(_, address, email))
+  )
 
-  given singleMixedUseDraftReturnGen: Gen[DraftSingleMixedUseDisposalReturn] =
-    for {
-      draftSingleMixedUseDisposalReturn <- gen[DraftSingleMixedUseDisposalReturn]
-      email                             <- EmailGen.emailGen
-    } yield draftSingleMixedUseDisposalReturn.copy(representeeAnswers =
-      draftSingleMixedUseDisposalReturn.representeeAnswers.map(fixRepresentee(_, email))
-    )
 }
 
-protected def fixRepresentee(representeeAnswers: RepresenteeAnswers, email: Email): RepresenteeAnswers =
-  representeeAnswers match {
-    case completeRepresenteeAnswers: CompleteRepresenteeAnswers     =>
-      completeRepresenteeAnswers.copy(contactDetails =
-        completeRepresenteeAnswers.contactDetails.copy(emailAddress = email)
-      )
-    case incompleteRepresenteeAnswers: IncompleteRepresenteeAnswers =>
-      incompleteRepresenteeAnswers.copy(contactDetails =
-        incompleteRepresenteeAnswers.contactDetails.map(_.copy(emailAddress = email))
-      )
-  }
+object FixGenToPassValidation {
+
+  def fixSingleDisposalTriageAnswers(
+    triageAnswers: SingleDisposalTriageAnswers,
+    country: Country
+  ): SingleDisposalTriageAnswers =
+    triageAnswers match {
+      case incompleteSingleDisposalTriageAnswers: IncompleteSingleDisposalTriageAnswers =>
+        incompleteSingleDisposalTriageAnswers.copy(countryOfResidence = Some(country))
+      case completeSingleDisposalTriageAnswers: CompleteSingleDisposalTriageAnswers     =>
+        completeSingleDisposalTriageAnswers.copy(countryOfResidence = country)
+    }
+
+  def fixMultipleDisposalTriageAnswers(
+    triageAnswers: MultipleDisposalsTriageAnswers,
+    country: Country
+  ): MultipleDisposalsTriageAnswers =
+    triageAnswers match {
+      case incomplete: IncompleteMultipleDisposalsTriageAnswers =>
+        incomplete.copy(countryOfResidence = Some(country))
+      case complete: CompleteMultipleDisposalsTriageAnswers     =>
+        complete.copy(countryOfResidence = country)
+    }
+
+  def fixRepresentee(representeeAnswers: RepresenteeAnswers, a: Address, email: Email): RepresenteeAnswers =
+    representeeAnswers match {
+      case completeRepresenteeAnswers: CompleteRepresenteeAnswers     =>
+        completeRepresenteeAnswers.copy(contactDetails =
+          completeRepresenteeAnswers.contactDetails.copy(address = a, emailAddress = email)
+        )
+      case incompleteRepresenteeAnswers: IncompleteRepresenteeAnswers =>
+        incompleteRepresenteeAnswers.copy(contactDetails =
+          incompleteRepresenteeAnswers.contactDetails.map(_.copy(address = a, emailAddress = email))
+        )
+    }
+}

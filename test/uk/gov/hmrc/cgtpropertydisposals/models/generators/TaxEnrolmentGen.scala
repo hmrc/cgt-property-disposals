@@ -22,16 +22,29 @@ import uk.gov.hmrc.cgtpropertydisposals.models.enrolments.TaxEnrolmentRequest
 import uk.gov.hmrc.cgtpropertydisposals.repositories.model.UpdateVerifiersRequest
 
 object TaxEnrolmentGen extends GenUtils {
-  given taxEnrolmentRequestGen: Gen[TaxEnrolmentRequest] = gen[TaxEnrolmentRequest]
-  given verifiersRequestGen: Gen[UpdateVerifiersRequest] =
+  given taxEnrolmentRequestGen: Gen[TaxEnrolmentRequest] = // gen[TaxEnrolmentRequest]
     for {
-      UpdateVerifiersRequest <- gen[UpdateVerifiersRequest]
-      prevEmail              <- EmailGen.emailGen
-      newEmail               <- EmailGen.emailGen
-    } yield UpdateVerifiersRequest.copy(
-      subscribedUpdateDetails = UpdateVerifiersRequest.subscribedUpdateDetails.copy(
-        previousDetails = UpdateVerifiersRequest.subscribedUpdateDetails.previousDetails.copy(emailAddress = prevEmail),
-        newDetails = UpdateVerifiersRequest.subscribedUpdateDetails.newDetails.copy(emailAddress = newEmail)
+      taxEnrolmentReq <- gen[TaxEnrolmentRequest]
+      a               <- AddressGen.ukAddressGen
+    } yield taxEnrolmentReq.copy(address = a)
+
+  given verifiersRequestGen: Gen[UpdateVerifiersRequest] = // gen[UpdateVerifiersRequest]
+    for {
+      updateVerifierRequest <- gen[UpdateVerifiersRequest]
+      newUkAddress          <- AddressGen.ukAddressGen
+      prevUkAddress         <- AddressGen.ukAddressGen
+      prevEmail             <- EmailGen.emailGen
+      newEmail              <- EmailGen.emailGen
+    } yield updateVerifierRequest.copy(
+      subscribedUpdateDetails = updateVerifierRequest.subscribedUpdateDetails.copy(
+        previousDetails = updateVerifierRequest.subscribedUpdateDetails.previousDetails.copy(
+          address = prevUkAddress,
+          emailAddress = prevEmail
+        ),
+        newDetails = updateVerifierRequest.subscribedUpdateDetails.previousDetails.copy(
+          address = newUkAddress,
+          emailAddress = newEmail
+        )
       )
     )
 }
