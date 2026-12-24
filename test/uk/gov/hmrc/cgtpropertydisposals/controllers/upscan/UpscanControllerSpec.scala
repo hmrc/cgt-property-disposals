@@ -42,15 +42,14 @@ import scala.concurrent.Future
 class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyChecks {
   private val mockUpscanService = mock[UpscanService]
 
-  private val headerCarrier    = HeaderCarrier()
-  private val ggCredId: String = "ggCredId"
+  private val headerCarrier = HeaderCarrier()
 
-  private def mockStoreUpscanUpload(upscanUpload: UpscanUpload, ggCredId: String)(
+  private def mockStoreUpscanUpload(upscanUpload: UpscanUpload)(
     response: Either[Error, Unit]
   ) =
     when(
       mockUpscanService
-        .storeUpscanUpload(upscanUpload, ggCredId)
+        .storeUpscanUpload(upscanUpload)
     ).thenReturn(EitherT[Future, Error, Unit](Future.successful(response)))
 
   private def mockUpdateUpscanUpload(
@@ -64,26 +63,20 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
         .updateUpscanUpload(uploadReference, upscanUpload)
     ).thenReturn(EitherT[Future, Error, Unit](Future.successful(response)))
 
-  private def mockGetUpscanUpload(uploadReference: UploadReference, ggCredId: Option[String])(
+  private def mockGetUpscanUpload(uploadReference: UploadReference)(
     response: Either[Error, Option[UpscanUploadWrapper]]
   ) =
-    if (ggCredId.isDefined)
-      when(
-        mockUpscanService
-          .readUpscanUpload(uploadReference, ggCredId)
-      ).thenReturn(EitherT[Future, Error, Option[UpscanUploadWrapper]](Future.successful(response)))
-    else
-      when(
-        mockUpscanService
-          .readUpscanUpload(uploadReference)
-      ).thenReturn(EitherT[Future, Error, Option[UpscanUploadWrapper]](Future.successful(response)))
+    when(
+      mockUpscanService
+        .readUpscanUpload(uploadReference)
+    ).thenReturn(EitherT[Future, Error, Option[UpscanUploadWrapper]](Future.successful(response)))
 
-  private def mockGetUpscanUploads(uploadReferences: List[UploadReference], ggCredId: String)(
+  private def mockGetUpscanUploads(uploadReferences: List[UploadReference])(
     response: Either[Error, List[UpscanUploadWrapper]]
   ) =
     when(
       mockUpscanService
-        .readUpscanUploads(uploadReferences, ggCredId)
+        .readUpscanUploads(uploadReferences)
     ).thenReturn(EitherT[Future, Error, List[UpscanUploadWrapper]](Future.successful(response)))
 
   val request = new AuthenticatedRequest(
@@ -115,7 +108,7 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
             FakeRequest()
           )
 
-        mockGetUpscanUpload(uploadReference, Some(ggCredId))(Left(Error("mongo error")))
+        mockGetUpscanUpload(uploadReference)(Left(Error("mongo error")))
 
         val result = controller.getUpscanUpload(uploadReference)(request)
         status(result) shouldBe INTERNAL_SERVER_ERROR
@@ -130,29 +123,14 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
             FakeRequest()
           )
 
-        mockGetUpscanUpload(uploadReference, Some(ggCredId))(Right(None))
+        mockGetUpscanUpload(uploadReference)(Right(None))
 
         val result = controller.getUpscanUpload(uploadReference)(request)
         status(result) shouldBe BAD_REQUEST
       }
 
-      "return a bad request if ggID  mismatch" in {
-        val request =
-          new AuthenticatedRequest(
-            Fake.user,
-            LocalDateTime.now(),
-            headerCarrier,
-            FakeRequest()
-          )
-
-        mockGetUpscanUpload(uploadReference, Some(ggCredId))(Left(Error("Error matching ggCredId")))
-
-        val result = controller.getUpscanUpload(uploadReference)(request)
-        status(result) shouldBe INTERNAL_SERVER_ERROR
-      }
-
       "return a 200 OK if the backend call succeeds" in {
-        val upscanUpload = sample[UpscanUploadWrapper].copy(ggCredId = Some(ggCredId))
+        val upscanUpload = sample[UpscanUploadWrapper]
 
         val request =
           new AuthenticatedRequest(
@@ -162,7 +140,7 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
             FakeRequest()
           )
 
-        mockGetUpscanUpload(uploadReference, Some(ggCredId))(Right(Some(upscanUpload)))
+        mockGetUpscanUpload(uploadReference)(Right(Some(upscanUpload)))
 
         val result = controller.getUpscanUpload(uploadReference)(request)
         status(result) shouldBe OK
@@ -179,7 +157,7 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
             FakeRequest()
           ).withBody(Json.parse(s"""{ "uploadReferences" : [ ${Json.toJson(uploadReference)} ] }"""))
 
-        mockGetUpscanUploads(List(uploadReference), "ggCredId")(Left(Error("mongo error")))
+        mockGetUpscanUploads(List(uploadReference))(Left(Error("mongo error")))
 
         val result = controller.getUpscanUploads()(request)
         status(result) shouldBe INTERNAL_SERVER_ERROR
@@ -199,7 +177,7 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
       }
 
       "return a 200 OK if the backend call succeeds" in {
-        val upscanUpload = sample[UpscanUploadWrapper].copy(ggCredId = Some("ggCredId"))
+        val upscanUpload = sample[UpscanUploadWrapper]
 
         val request =
           new AuthenticatedRequest(
@@ -209,7 +187,7 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
             FakeRequest()
           ).withBody(Json.parse(s"""{ "uploadReferences" : [ ${Json.toJson(uploadReference)} ] }"""))
 
-        mockGetUpscanUploads(List(uploadReference), "ggCredId")(Right(List(upscanUpload)))
+        mockGetUpscanUploads(List(uploadReference))(Right(List(upscanUpload)))
 
         val result = controller.getUpscanUploads()(request)
         status(result) shouldBe OK
@@ -245,9 +223,8 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
           )
 
         val upscanUpload = Json.parse(upscanUploadPayload).as[UpscanUpload]
-        val ggCredId     = "ggCredId"
 
-        mockStoreUpscanUpload(upscanUpload, ggCredId)(Left(Error("mongo error")))
+        mockStoreUpscanUpload(upscanUpload)(Left(Error("mongo error")))
 
         val result = controller.saveUpscanUpload()(request)
         status(result) shouldBe INTERNAL_SERVER_ERROR
@@ -312,7 +289,7 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
 
         val upscanUpload = Json.parse(upscanUploadPayload).as[UpscanUpload]
 
-        mockStoreUpscanUpload(upscanUpload, ggCredId)(Right(()))
+        mockStoreUpscanUpload(upscanUpload)(Right(()))
 
         val result = controller.saveUpscanUpload()(request)
         status(result) shouldBe OK
@@ -386,9 +363,7 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
       "return NO CONTENT if the payload contains a valid status" in {
         val uploadReference = UploadReference("11370e18-6e24-453e-b45a-76d3e32ea33d")
         val upscanUpload    =
-          sample[UpscanUploadWrapper]
-            .copy(upscan = sample[UpscanUpload].copy(uploadReference = uploadReference))
-            .copy(ggCredId = Some("ggCredId"))
+          sample[UpscanUploadWrapper].copy(upscan = sample[UpscanUpload].copy(uploadReference = uploadReference))
         val upscanSuccess   = sample[UpscanSuccess].copy(
           reference = "reference",
           fileStatus = "READY",
@@ -416,9 +391,7 @@ class UpscanControllerSpec extends ControllerSpec with ScalaCheckDrivenPropertyC
              |}
              |""".stripMargin
 
-        mockGetUpscanUpload(upscanUpload.upscan.uploadReference, None)(
-          Right(Some(upscanUpload))
-        )
+        mockGetUpscanUpload(upscanUpload.upscan.uploadReference)(Right(Some(upscanUpload)))
         mockUpdateUpscanUpload(
           upscanUpload.upscan.uploadReference,
           upscanUpload.upscan.copy(upscanCallBack = Some(upscanSuccess))

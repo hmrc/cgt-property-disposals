@@ -50,8 +50,7 @@ class UpscanRepoSpec extends AnyWordSpec with MongoSupport with ScalaFutures wit
     "inserting" should {
       "insert a new upscan upload document" in {
         val upscanUpload = sample[UpscanUpload].copy(uploadedOn = LocalDateTime.now(Clock.systemUTC()))
-        val ggCredId     = "ggCredId"
-        await(repository.insert(upscanUpload, ggCredId).value) shouldBe Right(())
+        await(repository.insert(upscanUpload).value) shouldBe Right(())
       }
     }
   }
