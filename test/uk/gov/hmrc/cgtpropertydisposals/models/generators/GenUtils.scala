@@ -28,7 +28,7 @@ trait GenUtils {
   // define our own Arbitrary instance for String to generate more legible strings
   implicit val stringArb: Arbitrary[String] = Arbitrary(
     for {
-      n <- Gen.choose(1, 30)
+      n <- Gen.choose(1, 15)
       s <- Gen.listOfN(n, Gen.alphaChar).map(_.mkString(""))
     } yield s
   )
